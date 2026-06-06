@@ -1,4 +1,5 @@
 import { getAllPostIds, getPost } from "@/utils/post";
+import { notFound } from "next/navigation";
 import Comments from "@/components/comments";
 import ImagePreview from "@/components/image-preview";
 import "./post.css";
@@ -9,7 +10,15 @@ export async function generateStaticParams() {
 }
 
 const Post = async ({ params }: any) => {
-  const { frontmatter, contentHtml } = await getPost(params.id);
+  let post;
+  try {
+    post = await getPost(params.id);
+  } catch (error) {
+    console.error(`[Post] Failed to load post "${params.id}":`, error);
+    notFound();
+  }
+
+  const { frontmatter, contentHtml } = post;
 
   const metaList = Object.keys(frontmatter)
     .map((k) => ({
@@ -36,9 +45,6 @@ const Post = async ({ params }: any) => {
             </span>
           </span>
         ))}
-        {/* <span id="busuanzi_container_site_pv">
-          阅读量:<span id="busuanzi_value_site_pv"></span>
-        </span> */}
       </div>
       <div
         className="mt-4 cl-post prose prose-lg dark:prose-invert max-w-none"

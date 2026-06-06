@@ -1,4 +1,5 @@
 import { getAllPostList } from "@/utils/post";
+import { notFound } from "next/navigation";
 import Pagination from "@/components/pagination";
 import CategorySidebar from "@/components/category-sidebar";
 import PostList from "@/components/post-list";
@@ -14,7 +15,11 @@ export async function generateStaticParams() {
 }
 
 const Page = async ({ params }: { params: any }) => {
-  const currentPage = Number(params.id) || 1;
+  const currentPage = Number(params.id);
+  if (!currentPage || currentPage < 1 || !Number.isInteger(currentPage)) {
+    notFound();
+  }
+
   const postsPerPage = 10;
   const posts = await getAllPostList();
   const categories = Array.from(
@@ -22,6 +27,10 @@ const Page = async ({ params }: { params: any }) => {
   );
 
   const totalPages = Math.ceil(posts.length / postsPerPage);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const currentPosts = posts.slice(
     (currentPage - 1) * postsPerPage,
     currentPage * postsPerPage

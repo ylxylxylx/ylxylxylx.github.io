@@ -1,4 +1,5 @@
 import { getAllPostList } from "@/utils/post";
+import { notFound } from "next/navigation";
 import Pagination from "@/components/pagination";
 import CategorySidebar from "@/components/category-sidebar";
 import PostList from "@/components/post-list";
@@ -31,12 +32,21 @@ export async function generateStaticParams() {
 
 async function CategoryPage({ params }: { params: Params }) {
   const { page, category } = await params;
+  const currentPage = Number(page);
+
+  if (!currentPage || currentPage < 1 || !Number.isInteger(currentPage)) {
+    notFound();
+  }
+
   const posts = await getAllPostList();
   const categories = Array.from(
     new Set(posts.flatMap((post) => post.frontmatter.categories || []))
   );
 
-  const currentPage = Number(page);
+  if (!categories.includes(category)) {
+    notFound();
+  }
+
   const postsPerPage = 10;
 
   const filteredPosts = posts.filter((post) =>
@@ -44,6 +54,10 @@ async function CategoryPage({ params }: { params: Params }) {
   );
 
   const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const currentPosts = filteredPosts.slice(
     (currentPage - 1) * postsPerPage,
     currentPage * postsPerPage
