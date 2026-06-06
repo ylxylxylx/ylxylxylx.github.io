@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PostData } from "@/types/post";
+import { getPostCountByCategory } from "@/utils/categories";
 
 interface CategorySidebarProps {
   categories: string[];
@@ -42,13 +43,7 @@ export default function CategorySidebar({
               >
                 {category}
                 <span className="ml-1">
-                  (
-                  {
-                    posts.filter((post) =>
-                      post.frontmatter.categories?.includes(category)
-                    ).length
-                  }
-                  )
+                  ({getPostCountByCategory(posts, category)})
                 </span>
               </Link>
             ))}
@@ -93,13 +88,7 @@ export default function CategorySidebar({
                         : "text-gray-500"
                     }`}
                   >
-                    (
-                    {
-                      posts.filter((post) =>
-                        post.frontmatter.categories?.includes(category)
-                      ).length
-                    }
-                    )
+                    ({getPostCountByCategory(posts, category)})
                   </span>
                 </Link>
               </li>
