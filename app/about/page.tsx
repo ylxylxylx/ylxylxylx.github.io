@@ -70,7 +70,7 @@ export default function AboutPage() {
           <div className="space-y-4">
             <div className="border-l-4 border-blue-500 pl-4">
               <h3 className="font-semibold dark:text-white">
-                高级前端开发工程师
+                前端开发工程师
               </h3>
               <p className="text-gray-600 dark:text-gray-400">2020 - 至今</p>
               <p className="text-gray-700 dark:text-gray-300">
