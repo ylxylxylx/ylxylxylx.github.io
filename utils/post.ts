@@ -11,34 +11,50 @@ const postsDirectory = path.join(process.cwd(), "posts");
 
 // 获取文章ID列表
 export async function getAllPostIds(): Promise<{ id: string }[]> {
-    // 读取 posts 目录下的所有文件
-    const fileNames = await fs.readdir(postsDirectory);
+    let fileNames: string[];
+    try {
+      fileNames = await fs.readdir(postsDirectory);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to read posts directory "${postsDirectory}": ${msg}`);
+    }
   
-    // 过滤出 .md 文件，并生成路径参数
     return fileNames
-      .filter((fileName) => fileName.endsWith(".md")) // 只处理 .md 文件
+      .filter((fileName) => fileName.endsWith(".md"))
       .map((fileName) => ({
-        id: fileName.replace(/\.md$/, ""), // 去掉 .md 后缀
+        id: fileName.replace(/\.md$/, ""),
       }));
   }
 
 
 // 获取文章内容
 export async function getPost(id: string) {
-    const markdownWithMeta = await fs.readFile(
-      path.join("posts", id + ".md"),
-      "utf-8"
-    );
+    const filePath = path.join(postsDirectory, id + ".md");
+
+    let markdownWithMeta: string;
+    try {
+      markdownWithMeta = await fs.readFile(filePath, "utf-8");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to read post "${id}": ${msg}`);
+    }
+
     const { data: frontmatter, content } = matter(markdownWithMeta);
 
-    const processedContent = await remark()
-      .use(remarkRehype)
-      .use(rehypeSlug)
-      .use(rehypeHighlight)
-      .use(rehypeStringify)
-      .process(content);
-      
-    const contentHtml = processedContent.toString();
+    let contentHtml: string;
+    try {
+      const processedContent = await remark()
+        .use(remarkRehype)
+        .use(rehypeSlug)
+        .use(rehypeHighlight)
+        .use(rehypeStringify)
+        .process(content);
+
+      contentHtml = processedContent.toString();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to process markdown for post "${id}": ${msg}`);
+    }
 
     frontmatter.categories = Array.isArray(frontmatter.categories) ? frontmatter.categories : [frontmatter.categories || "Default"]
     
@@ -51,7 +67,17 @@ export async function getPost(id: string) {
 
 // 获取所有文章列表+内容
 export async function getAllPostList() {
-    const ids = await getAllPostIds()
-    const list  = await Promise.all(ids.map(m => getPost((m.id))))
-    return list.sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date))
+    const ids = await getAllPostIds();
+    const results = await Promise.allSettled(ids.map(m => getPost(m.id)));
+
+    const posts = [];
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        posts.push(result.value);
+      } else {
+        console.error("[getAllPostList] Skipping post due to error:", result.reason);
+      }
+    }
+
+    return posts.sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
 }

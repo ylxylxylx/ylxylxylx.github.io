@@ -32,8 +32,15 @@ export async function generateRssFeed() {
     },
   });
 
-  posts.forEach((post) => {
+  for (const post of posts) {
     const url = `${siteURL}/post/${post.id}/`;
+    const postDate = new Date(post.frontmatter.date);
+
+    if (isNaN(postDate.getTime())) {
+      console.warn(`[generateRssFeed] Skipping post "${post.id}": invalid date "${post.frontmatter.date}"`);
+      continue;
+    }
+
     feed.addItem({
       title: post.frontmatter.title || '',
       id: url,
@@ -46,15 +53,26 @@ export async function generateRssFeed() {
           link: siteURL,
         },
       ],
-      date: new Date(post.frontmatter.date),
+      date: postDate,
       image: post.frontmatter.cover ? `${siteURL}${post.frontmatter.cover}` : undefined,
     });
-  });
+  }
 
   const publicDir = path.join(process.cwd(), 'public');
-  fs.mkdirSync(publicDir, { recursive: true });
-  
-  fs.writeFileSync(path.join(publicDir, 'rss.xml'), feed.rss2());
-  fs.writeFileSync(path.join(publicDir, 'atom.xml'), feed.atom1());
-  fs.writeFileSync(path.join(publicDir, 'feed.json'), feed.json1());
-} 
+
+  try {
+    fs.mkdirSync(publicDir, { recursive: true });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to create public directory: ${msg}`);
+  }
+
+  try {
+    fs.writeFileSync(path.join(publicDir, 'rss.xml'), feed.rss2());
+    fs.writeFileSync(path.join(publicDir, 'atom.xml'), feed.atom1());
+    fs.writeFileSync(path.join(publicDir, 'feed.json'), feed.json1());
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to write RSS feed files: ${msg}`);
+  }
+}

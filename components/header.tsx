@@ -8,8 +8,18 @@
  */
 import Link from "next/link";
 
+function parseLinks(): { label: string; src: string }[] {
+  const raw = process.env.NEXT_PUBLIC_LINKS || "[]";
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    console.error(`[Header] Failed to parse NEXT_PUBLIC_LINKS: ${error instanceof Error ? error.message : String(error)}`);
+    return [];
+  }
+}
+
 const Header = () => {
-  const LINKS = JSON.parse(process.env.NEXT_PUBLIC_LINKS || "[]");
+  const LINKS = parseLinks();
   return (
     <header className="sticky top-0 left-0 z-10 w-full h-20 leading-20 flex items-center justify-between px-8 bg-white shadow">
       <Link className="text-3xl" href="/">
