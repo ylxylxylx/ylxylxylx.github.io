@@ -1,4 +1,6 @@
 import { getAllPostList } from "@/utils/post";
+import { getAllCategories } from "@/utils/categories";
+import { paginatePosts, POSTS_PER_PAGE } from "@/utils/pagination";
 import Pagination from "@/components/pagination";
 import CategorySidebar from "@/components/category-sidebar";
 import PostList from "@/components/post-list";
@@ -6,7 +8,7 @@ import PageLayout from "@/components/page-layout";
 
 export async function generateStaticParams() {
   const posts = await getAllPostList();
-  const totalPages = Math.ceil(posts.length / 10);
+  const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE);
 
   return Array.from({ length: totalPages }, (_, i) => ({
     id: (i + 1).toString(),
@@ -15,17 +17,9 @@ export async function generateStaticParams() {
 
 const Page = async ({ params }: { params: any }) => {
   const currentPage = Number(params.id) || 1;
-  const postsPerPage = 10;
   const posts = await getAllPostList();
-  const categories = Array.from(
-    new Set(posts.flatMap((post) => post.frontmatter.categories || []))
-  );
-
-  const totalPages = Math.ceil(posts.length / postsPerPage);
-  const currentPosts = posts.slice(
-    (currentPage - 1) * postsPerPage,
-    currentPage * postsPerPage
-  );
+  const categories = getAllCategories(posts);
+  const { currentPosts, totalPages } = paginatePosts(posts, currentPage);
 
   return (
     <PageLayout>

@@ -1,4 +1,6 @@
 import { getAllPostList } from "@/utils/post";
+import { getAllCategories, filterPostsByCategory } from "@/utils/categories";
+import { paginatePosts, POSTS_PER_PAGE } from "@/utils/pagination";
 import Pagination from "@/components/pagination";
 import CategorySidebar from "@/components/category-sidebar";
 import PostList from "@/components/post-list";
@@ -8,16 +10,12 @@ type Params = Promise<{ category: string; page: string }>;
 
 export async function generateStaticParams() {
   const posts = await getAllPostList();
-  const categories = Array.from(
-    new Set(posts.flatMap((post) => post.frontmatter.categories || []))
-  );
+  const categories = getAllCategories(posts);
 
   const params = [];
   for (const category of categories) {
-    const categoryPosts = posts.filter((post) =>
-      post.frontmatter.categories?.includes(category)
-    );
-    const totalPages = Math.ceil(categoryPosts.length / 10);
+    const categoryPosts = filterPostsByCategory(posts, category);
+    const totalPages = Math.ceil(categoryPosts.length / POSTS_PER_PAGE);
 
     for (let page = 1; page <= totalPages; page++) {
       params.push({
@@ -32,22 +30,11 @@ export async function generateStaticParams() {
 async function CategoryPage({ params }: { params: Params }) {
   const { page, category } = await params;
   const posts = await getAllPostList();
-  const categories = Array.from(
-    new Set(posts.flatMap((post) => post.frontmatter.categories || []))
-  );
+  const categories = getAllCategories(posts);
 
   const currentPage = Number(page);
-  const postsPerPage = 10;
-
-  const filteredPosts = posts.filter((post) =>
-    post.frontmatter.categories?.includes(category)
-  );
-
-  const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
-  const currentPosts = filteredPosts.slice(
-    (currentPage - 1) * postsPerPage,
-    currentPage * postsPerPage
-  );
+  const filteredPosts = filterPostsByCategory(posts, category);
+  const { currentPosts, totalPages } = paginatePosts(filteredPosts, currentPage);
 
   return (
     <PageLayout>
